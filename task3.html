@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aya | نظام إدارة النتائج</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; }
+    section { padding: 70px 0; }
+    .section-title { font-weight: 800; margin-bottom: 10px; }
+    .section-subtitle { color: #6c757d; margin-bottom: 40px; }
+    .custom-card { border: 0; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: 0.3s; height: 100%; }
+    .custom-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+    .btn { border-radius: 30px; padding: 10px 25px; white-space: nowrap; }
+  </style>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#"><span class="text-info">Aya</span> | إدارة النتائج</a>
+  </div>
+</nav>
+
+<section>
+  <div class="container">
+    <div class="text-center">
+      <h2 class="section-title">نظام <span class="text-primary">إدارة النتائج</span></h2>
+      <p class="section-subtitle">أضيفي طالب، وفعّلي لجنة الرأفة للطلاب المتعثرين</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="card custom-card"><div class="card-body p-4">
+          <h4 class="fw-bold mb-3">إضافة طالب جديد</h4>
+          <label class="form-label">اسم الطالب</label>
+          <input type="text" id="studentName" class="form-control mb-3" placeholder="مثال: آية">
+          <div class="row">
+            <div class="col-4"><label class="form-label">المادة 1</label><input type="number" id="grade1" class="form-control mb-3" placeholder="0-100"></div>
+            <div class="col-4"><label class="form-label">المادة 2</label><input type="number" id="grade2" class="form-control mb-3" placeholder="0-100"></div>
+            <div class="col-4"><label class="form-label">المادة 3</label><input type="number" id="grade3" class="form-control mb-3" placeholder="0-100"></div>
+          </div>
+          <label class="form-label">نسبة الحضور %</label>
+          <input type="number" id="attendance" class="form-control mb-3" placeholder="0-100">
+          <button id="addBtn" class="btn btn-primary w-100 mb-2">إضافة طالب</button>
+          <button id="rafaBtn" class="btn btn-success w-100">تفعيل لجنة الرأفة</button>
+          <div id="errorBox" class="alert alert-danger d-none mt-3 mb-0"></div>
+        </div></div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="card custom-card mb-4"><div class="card-body p-4">
+          <h4 class="fw-bold">قائمة الطلاب</h4>
+          <div id="studentsContainer"></div>
+        </div></div>
+        <div class="card custom-card"><div class="card-body p-4">
+          <h4 class="fw-bold">التقرير النهائي للجنة الرأفة</h4>
+          <div id="reportBox">لم يتم تفعيل اللجنة بعد.</div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<footer class="bg-black text-white text-center py-4"><p class="mb-0">&copy; 2026 Aya. All Rights Reserved.</p></footer>
+
+<script>
+class Student {
+  #grades;
+  #attendance;
+  constructor(id, name, grades, attendance) {
+    this.id = id;
+    if (!name || name.trim() === "") throw new Error("من فضلك أدخلي اسم الطالب.");
+    this.name = name.trim();
+    this.grades = grades;
+    this.attendance = attendance;
+  }
+  set grades(values) {
+    if (!Array.isArray(values) || values.length !== 3) throw new Error("لازم تدخلي 3 درجات.");
+    for (let g of values) {
+      if (g === "" || g === null || g === undefined || isNaN(g) || Number(g) < 0 || Number(g) > 100)
+        throw new Error("الدرجة لازم تكون رقم من 0 لـ 100 ومش فاضية.");
+    }
+    this.#grades = values.map(Number);
+  }
+  get grades() { return [...this.#grades]; }
+  set attendance(value) {
+    if (value === "" || value === null || value === undefined || isNaN(value) || Number(value) < 0 || Number(value) > 100)
+      throw new Error("نسبة الحضور لازم تكون رقم من 0 لـ 100 ومش فاضية.");
+    this.#attendance = Number(value);
+  }
+  get attendance() { return this.#attendance; }
+  getAverage() { return this.#grades.reduce((a, b) => a + b, 0) / this.#grades.length; }
+  getGrade() {
+    const av = this.getAverage();
+    if (av >= 90) return 'A';
+    else if (av >= 80) return 'B';
+    else if (av >= 70) return 'C';
+    else if (av >= 60) return 'D';
+    else if (av >= 50) return 'E';
+    else return 'F';
+  }
+  getFinalResult() {
+    return (this.getAverage() >= 50 && this.#attendance >= 75) ? 'ناجح' : 'يحتاج مراجعة';
+  }
+}
+
+let studentsList = [
+  new Student(1, 'شيماء', [88, 92, 85], 96),
+  new Student(2, 'أحمد', [75, 68, 72], 80),
+  new Student(3, 'ايمان', [45, 42, 48], 88),
+  new Student(4, 'علاء', [40, 44, 41], 90),
+];
+
+const nameInput = document.getElementById("studentName");
+const g1Input = document.getElementById("grade1");
+const g2Input = document.getElementById("grade2");
+const g3Input = document.getElementById("grade3");
+const attInput = document.getElementById("attendance");
+const errorBox = document.getElementById("errorBox");
+const studentsContainer = document.getElementById("studentsContainer");
+const reportBox = document.getElementById("reportBox");
+
+function showError(msg) { errorBox.textContent = msg; errorBox.classList.remove("d-none"); }
+function hideError() { errorBox.textContent = ""; errorBox.classList.add("d-none"); }
+
+function renderStudents() {
+  studentsContainer.innerHTML = "";
+  studentsList.forEach(s => {
+    studentsContainer.innerHTML += `
+      <div class="border rounded p-2 mb-2">
+        <strong>${s.name}</strong> | متوسط: ${s.getAverage().toFixed(2)} | تقدير: ${s.getGrade()} | حضور: ${s.attendance}% | نتيجة: ${s.getFinalResult()}
+      </div>`;
+  });
+}
+renderStudents();
+
+document.getElementById("addBtn").onclick = function () {
+  try {
+    const newId = studentsList.length ? Math.max(...studentsList.map(s => s.id)) + 1 : 1;
+    const student = new Student(newId, nameInput.value, [g1Input.value, g2Input.value, g3Input.value], attInput.value);
+    studentsList.push(student);
+    hideError();
+    renderStudents();
+    nameInput.value = ""; g1Input.value = ""; g2Input.value = ""; g3Input.value = ""; attInput.value = "";
+  } catch (error) {
+    showError(error.message);
+  }
+};
+
+document.getElementById("rafaBtn").onclick = function () {
+  const failedStudents = studentsList.filter(s => { const a = s.getAverage(); return a >= 40 && a <= 49; });
+  const afterRafa = failedStudents.map(s => new Student(s.id, s.name, s.grades.map(g => g + 5), s.attendance));
+  const totalNewAvg = afterRafa.reduce((acc, s) => acc + s.getAverage(), 0);
+  let finalAvg = 0;
+  if (afterRafa.length === 0) { reportBox.innerHTML = `<p>لا يوجد طلاب متعثرون.</p>`; return; }
+  else { finalAvg = totalNewAvg / afterRafa.length; }
+  reportBox.innerHTML = `
+    <p><strong>عدد الطلاب المتعثرين:</strong> ${afterRafa.length}</p>
+    <p><strong>أسماؤهم:</strong> ${afterRafa.map(s => s.name).join(" - ")}</p>
+    <p><strong>المتوسط العام بعد الرأفة:</strong> ${finalAvg.toFixed(2)}</p>
+    <hr>
+    ${afterRafa.map(s => `<p>${s.name} | متوسط جديد: ${s.getAverage().toFixed(2)} | نتيجة: ${s.getFinalResult()}</p>`).join("")}`;
+};
+</script>
+</body>
+</html>
